@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Правда чи Брехня • Геометрія 5 Клас (Live-Батл)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-dark: #070a12;
+      --accent-yellow: #ffd60a;
+      --accent-cyan: #00f5d4;
+      --accent-lime: #7ae582;
+      --accent-coral: #ff4d6d;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    input {
+      user-select: text;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-dark);
+      color: #ffffff;
+      font-family: 'Nunito', sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Montserrat', sans-serif;
+    }
+
+    .geo-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(255, 214, 10, 0.10), transparent 40%),
+        radial-gradient(circle at 88% 82%, rgba(0, 245, 212, 0.11), transparent 42%),
+        #070a12;
+    }
+
+    .geo-shape {
+      position: absolute;
+      opacity: 0.14;
+      animation: floatShape 18s infinite ease-in-out;
+    }
+
+    @keyframes floatShape {
+      0%, 100% { transform: translateY(0px) rotate(0deg) scale(1); }
+      50% { transform: translateY(-24px) rotate(16deg) scale(1.05); }
+    }
+
+    .btn-3d {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+    }
+    .btn-3d:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(5px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.7) !important;
+    }
+    .btn-3d:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.82); }
+      75% { opacity: 1; transform: scale(1.04); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .animate-pop {
+      animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    body.pseudo-fullscreen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow-y: auto;
+      z-index: 9999;
+    }
+
+    #qrcode img, #qrcode canvas {
+      margin: 0 auto;
+      border-radius: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="geo-bg" id="geo-bg"></div>
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- РЕЖИМ ВЧИТЕЛЯ (ІНТЕРАКТИВНА ПАНЕЛЬ) -->
+  <div id="host-app" class="hidden relative z-10 min-h-screen flex flex-col">
+    <header class="w-full px-4 sm:px-8 py-3 bg-slate-950/90 border-b-2 border-yellow-400/50 backdrop-blur-md flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-yellow-400 text-slate-950 flex items-center justify-center font-display font-black text-2xl shadow-lg">
+          ✓✗
+        </div>
+        <div>
+          <h1 class="font-display font-black text-lg sm:text-2xl tracking-tight text-white leading-none">
+            ПРАВДА <span class="text-yellow-400">ЧИ</span> БРЕХНЯ
+          </h1>
+          <p class="text-xs sm:text-sm text-cyan-300 font-bold">
+            5 КЛАС • ТРИКУТНИКИ, ПРЯМОКУТНИК І КВАДРАТ (LIVE)
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 sm:gap-5 bg-slate-900 px-4 py-2 rounded-2xl border border-slate-700">
+        <div class="text-center">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Учнів у грі</div>
+          <div id="host-players-count" class="font-display font-black text-xl sm:text-2xl text-yellow-400">0</div>
+        </div>
+        <div class="h-8 w-[2px] bg-slate-700"></div>
+        <div class="text-center">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Питання</div>
+          <div id="host-q-progress" class="font-display font-black text-xl sm:text-2xl text-cyan-300">0 / 30</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-sfx" onclick="toggleSfx()" class="btn-3d px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 font-extrabold text-sm border-2 border-slate-600 shadow-[0_4px_0_#1e293b] cursor-pointer">
+          <span id="sfx-icon">🔊</span> <span class="hidden md:inline" id="sfx-label">Звук: УВІМК</span>
+        </button>
+
+        <button id="btn-fullscreen" onclick="toggleFullscreen()" class="btn-3d px-3 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-extrabold text-sm border-2 border-white shadow-[0_4px_0_#0e7490] cursor-pointer">
+          <span id="fs-icon">⛶</span> <span class="hidden lg:inline" id="fs-label">На весь екран</span>
+        </button>
+
+        <button onclick="openSettingsModal()" class="btn-3d px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-yellow-300 font-extrabold text-sm border-2 border-yellow-400/50 shadow-[0_4px_0_#1e293b] cursor-pointer" title="Налаштування посилання">
+          ⚙️
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col justify-center">
+      <!-- ЕКРАН 1 (ВЧИТЕЛЬ): ЛОБІ З QR-КОДОМ -->
+      <section id="host-lobby" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <div class="lg:col-span-5 bg-slate-900/95 border-4 border-yellow-400 rounded-3xl p-6 flex flex-col items-center justify-between text-center shadow-2xl">
+          <div class="w-full">
+            <span class="inline-block px-4 py-1 rounded-full bg-yellow-400 text-slate-950 font-display font-black text-xs sm:text-sm uppercase tracking-wider mb-2">
+              📱 ПІДКЛЮЧЕННЯ УЧНІВ
+            </span>
+            <h2 class="font-display font-black text-2xl sm:text-3xl text-white">
+              Скануйте QR-код!
+            </h2>
+            <p class="text-slate-300 text-sm sm:text-base mt-1 font-semibold">
+              Наведіть камеру телефону, відкрийте сторінку та введіть своє ім'я
+            </p>
+          </div>
+
+          <div class="my-4 p-4 bg-white rounded-3xl shadow-[0_0_40px_rgba(255,214,10,0.3)] border-4 border-yellow-300 min-h-[242px] flex items-center justify-center">
+            <div id="qrcode"></div>
+          </div>
+
+          <div id="local-file-warning" class="hidden w-full p-3 rounded-2xl bg-rose-950/90 border-2 border-rose-500 text-left text-xs sm:text-sm text-rose-200 mb-3">
+            <strong>⚠️ Увага! Файл відкрито з комп'ютера (file://).</strong><br/>
+            Щоб учні зайшли з телефонів по QR-коду, відкрийте гру за вашим посиланням на <b>GitHub Pages</b> або вкажіть його у ⚙️ налаштуваннях.
+          </div>
+
+          <div class="w-full bg-slate-950 rounded-2xl p-3 border-2 border-slate-700 space-y-2">
+            <div class="flex items-center justify-between px-2">
+              <span class="text-xs text-slate-400 font-bold uppercase">Код кімнати:</span>
+              <span id="room-code-display" class="font-display font-black text-2xl sm:text-3xl text-yellow-400 tracking-widest">...</span>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 px-2 pt-1.5 border-t border-slate-800">
+              <span id="peer-status-badge" class="text-xs font-extrabold text-amber-400">⏳ Створення кімнати...</span>
+              <div class="flex items-center gap-3">
+                <button onclick="openTestStudentTab()" class="text-xs font-extrabold text-yellow-300 hover:text-white underline cursor-pointer" title="Відкрити екран учня у новій вкладці для перевірки">
+                  🧪 Тест учня
+                </button>
+                <button id="btn-copy-link" onclick="copyJoinLink()" class="text-xs font-extrabold text-cyan-300 hover:text-white underline cursor-pointer">
+                  📋 Посилання
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 bg-slate-900/95 border-2 border-slate-700 rounded-3xl p-6 flex flex-col justify-between shadow-2xl">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
+              <div>
+                <h3 class="font-display font-black text-2xl sm:text-3xl text-white">
+                  Учні в кімнаті (<span id="lobby-count-inline" class="text-yellow-400">0</span>)
+                </h3>
+                <p class="text-slate-400 text-sm font-semibold">Коли всі приєднаються, натисніть кнопку запуску гри</p>
+              </div>
+
+              <div class="flex items-center gap-2 bg-slate-950 px-3 py-2 rounded-2xl border border-slate-700">
+                <label for="question-limit-select" class="text-xs font-extrabold text-slate-300 uppercase">Питань:</label>
+                <select id="question-limit-select" onchange="updateTotalQuestionsCount()" class="bg-slate-800 text-yellow-400 font-display font-black text-sm px-2.5 py-1 rounded-xl border border-slate-600 outline-none cursor-pointer">
+                  <option value="30" selected>Усі 30 питань</option>
+                  <option value="15">Перші 15 (Трикутники)</option>
+                  <option value="15b">Другі 15 (Прямокутник і квадрат)</option>
+                  <option value="10">Швидкий бліц (10 випадкових)</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="lobby-players-grid" class="mt-5 grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[340px] overflow-y-auto pr-1">
+              <div class="col-span-full py-14 text-center text-slate-500 font-bold text-lg">
+                Очікуємо на підключення учнів зі смартфонів... 📱
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-6 mt-4 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="text-xs sm:text-sm text-slate-400 font-bold">
+              ⚡ Бали нараховуються за правильність та швидкість відповіді!
+            </div>
+            <button id="btn-start-game" onclick="startGame()" class="btn-3d w-full sm:w-auto px-8 py-4 rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-display font-black text-xl sm:text-2xl border-4 border-white shadow-[0_6px_0_#b45309] cursor-pointer flex items-center justify-center gap-3">
+              <span>РОЗПОЧАТИ ГРУ</span>
+              <span>🚀</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ЕКРАН 2 (ВЧИТЕЛЬ): АКТИВНЕ ЗАПИТАННЯ НА ПАНЕЛІ -->
+      <section id="host-question-screen" class="hidden space-y-6">
+        <div class="bg-slate-900/95 border-2 border-slate-700 rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <span id="hq-number-badge" class="px-4 py-2 rounded-2xl bg-yellow-400 text-slate-950 font-display font-black text-lg sm:text-xl">
+              ПИТАННЯ 1 / 30
+            </span>
+            <span id="hq-topic-badge" class="px-4 py-2 rounded-2xl bg-cyan-500/20 border border-cyan-400 text-cyan-300 font-extrabold text-sm sm:text-base">
+              Трикутники та їх види
+            </span>
+          </div>
+
+          <div class="flex items-center gap-4">
+            <div class="bg-slate-950 px-5 py-2.5 rounded-2xl border-2 border-cyan-400/60 flex items-center gap-3">
+              <span class="text-xs sm:text-sm uppercase font-extrabold text-slate-300">Відповіли:</span>
+              <span id="hq-answered-counter" class="font-display font-black text-2xl sm:text-3xl text-cyan-300">0 / 0</span>
+            </div>
+
+            <div class="bg-slate-950 px-5 py-2.5 rounded-2xl border-2 border-yellow-400/60 flex items-center gap-2">
+              <span class="text-lg">⏱️</span>
+              <span id="hq-timer-display" class="font-display font-black text-2xl sm:text-3xl text-yellow-400 tabular-nums">00:00</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-gradient-to-b from-slate-900 to-slate-950 border-4 border-yellow-400 rounded-3xl p-6 sm:p-12 shadow-2xl text-center relative">
+          <div class="inline-block px-4 py-1 rounded-full bg-slate-800 text-yellow-300 font-extrabold text-xs sm:text-sm uppercase tracking-widest mb-4">
+            Твердження для класу — обери на телефоні: ПРАВДА чи БРЕХНЯ
+          </div>
+
+          <div id="hq-text" class="font-display font-black text-2xl sm:text-4xl md:text-5xl text-white leading-snug my-4">
+            Текст запитання...
+          </div>
+
+          <div id="hq-reveal-box" class="hidden mt-8 pt-6 border-t-2 border-slate-800 space-y-6 animate-pop">
+            <div id="hq-verdict-banner" class="inline-block px-8 py-4 rounded-3xl font-display font-black text-2xl sm:text-4xl border-4">
+              ✅ ПРАВДА!
+            </div>
+
+            <p id="hq-explanation" class="text-lg sm:text-2xl text-slate-200 font-bold max-w-4xl mx-auto">
+              Пояснення...
+            </p>
+
+            <div class="max-w-2xl mx-auto grid grid-cols-2 gap-4 pt-2">
+              <div class="bg-emerald-950/80 border-2 border-lime-400 rounded-2xl p-4">
+                <div class="text-lime-400 font-display font-black text-lg sm:text-xl">👍 ПРАВДА</div>
+                <div id="hq-stat-true" class="font-display font-black text-3xl sm:text-4xl text-white mt-1">0 учнів</div>
+              </div>
+              <div class="bg-rose-950/80 border-2 border-rose-500 rounded-2xl p-4">
+                <div class="text-rose-400 font-display font-black text-lg sm:text-xl">👎 БРЕХНЯ</div>
+                <div id="hq-stat-false" class="font-display font-black text-3xl sm:text-4xl text-white mt-1">0 учнів</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-4">
+          <button id="btn-reveal-round" onclick="revealCurrentRound()" class="btn-3d px-8 py-5 rounded-3xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-display font-black text-xl sm:text-2xl border-4 border-white shadow-[0_7px_0_#0e7490] cursor-pointer">
+            💡 ПОКАЗАТИ ПРАВИЛЬНУ ВІДПОВІДЬ
+          </button>
+
+          <button id="btn-next-question" onclick="nextQuestion()" class="hidden btn-3d px-10 py-5 rounded-3xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-display font-black text-xl sm:text-2xl border-4 border-white shadow-[0_7px_0_#b45309] cursor-pointer">
+            НАСТУПНЕ ПИТАННЯ ➡️
+          </button>
+        </div>
+      </section>
+
+      <!-- ЕКРАН 3 (ВЧИТЕЛЬ): ФІНАЛЬНИЙ РЕЙТИНГ УЧНІВ -->
+      <section id="host-results-screen" class="hidden space-y-6">
+        <div class="bg-slate-900/95 border-4 border-yellow-400 rounded-3xl p-6 sm:p-8 text-center shadow-2xl">
+          <div class="inline-block px-4 py-1 rounded-full bg-yellow-400 text-slate-950 font-display font-black text-sm uppercase tracking-wider mb-2">
+            🏆 ПІДСУМКИ ГРИ «ПРАВДА ЧИ БРЕХНЯ»
+          </div>
+          <h2 class="font-display font-black text-3xl sm:text-5xl text-white">
+            ФІНАЛЬНИЙ РЕЙТИНГ УЧНІВ
+          </h2>
+          <p class="text-cyan-300 font-bold text-base sm:text-lg mt-2">
+            Місце визначається за кількістю правильних відповідей, а при рівності балів — за найшвидшим загальним часом!
+          </p>
+
+          <div class="flex flex-wrap items-center justify-center gap-3 mt-5">
+            <button onclick="restartSameRoom()" class="btn-3d px-6 py-3 rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-display font-black text-base border-2 border-white shadow-[0_4px_0_#b45309] cursor-pointer">
+              🔄 Зіграти ще раз із цими ж учнями
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/95 border-2 border-slate-700 rounded-3xl overflow-hidden shadow-2xl">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-950 text-slate-300 uppercase text-xs sm:text-sm font-display font-black border-b-2 border-slate-700">
+                  <th class="py-4 px-4 sm:px-6 text-center w-24">Місце</th>
+                  <th class="py-4 px-4 sm:px-6">Учень / Учениця</th>
+                  <th class="py-4 px-4 sm:px-6 text-center">Правильних відповідей</th>
+                  <th class="py-4 px-4 sm:px-6 text-center">Загальний час</th>
+                  <th class="py-4 px-4 sm:px-6 text-center hidden sm:table-cell">Середня швидкість</th>
+                </tr>
+              </thead>
+              <tbody id="host-leaderboard-tbody" class="divide-y divide-slate-800 text-base sm:text-xl font-bold">
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- РЕЖИМ УЧНЯ (ЕКРАН СМАРТФОНА) -->
+  <div id="student-app" class="hidden relative z-10 min-h-screen flex flex-col justify-between p-4 sm:p-6 max-w-lg mx-auto">
+    <header class="flex items-center justify-between bg-slate-900/90 border-2 border-slate-700 rounded-2xl px-4 py-3">
+      <div class="flex items-center gap-2">
+        <span class="px-2.5 py-1 rounded-xl bg-yellow-400 text-slate-950 font-display font-black text-sm">5 КЛАС</span>
+        <span id="st-header-name" class="font-display font-black text-base sm:text-lg text-white truncate max-w-[180px]">Вхід у гру</span>
+      </div>
+      <div id="st-header-score" class="hidden font-display font-black text-base text-lime-400">
+        Бали: 0
+      </div>
+    </header>
+
+    <section id="st-join-screen" class="my-auto bg-slate-900/95 border-4 border-yellow-400 rounded-3xl p-6 sm:p-8 text-center space-y-5 shadow-2xl">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-yellow-400 text-slate-950 font-display font-black text-3xl flex items-center justify-center shadow-lg">
+        ✓✗
+      </div>
+      <div>
+        <h2 class="font-display font-black text-2xl sm:text-3xl text-white">Правда чи Брехня</h2>
+        <p class="text-slate-300 text-sm sm:text-base mt-1 font-semibold">
+          Впиши своє прізвище та ім'я, щоб приєднатися до гри на дошці
+        </p>
+      </div>
+
+      <div class="space-y-3 text-left">
+        <label class="block text-xs uppercase tracking-wider text-yellow-400 font-extrabold">Твоє ім'я та прізвище:</label>
+        <input id="st-name-input" type="text" maxlength="32" placeholder="Наприклад: Котула Святослав" class="w-full px-4 py-4 rounded-2xl bg-slate-950 border-2 border-slate-600 focus:border-yellow-400 text-white font-extrabold text-lg outline-none" />
+      </div>
+
+      <div id="st-room-manual-box" class="hidden space-y-2 text-left">
+        <label class="block text-xs uppercase tracking-wider text-cyan-300 font-extrabold">Код кімнати з дошки:</label>
+        <input id="st-room-input" type="text" maxlength="8" placeholder="4-значний код" class="w-full px-4 py-3 rounded-2xl bg-slate-950 border-2 border-slate-600 focus:border-cyan-400 text-yellow-400 font-display font-black text-xl uppercase tracking-widest outline-none" />
+      </div>
+
+      <button id="btn-st-join" onclick="studentConnect()" class="btn-3d w-full py-4 rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-display font-black text-xl border-4 border-white shadow-[0_6px_0_#b45309] cursor-pointer">
+        УВІЙТИ В ГРУ 🚀
+      </button>
+
+      <p id="st-connect-status" class="text-xs font-bold text-slate-400 min-h-[18px]"></p>
+    </section>
+
+    <section id="st-lobby-screen" class="hidden my-auto bg-slate-900/95 border-4 border-cyan-400 rounded-3xl p-8 text-center space-y-5 shadow-2xl animate-pop">
+      <div class="text-5xl animate-bounce">🎮</div>
+      <h2 class="font-display font-black text-2xl sm:text-3xl text-white">Ти у грі!</h2>
+      <p class="text-cyan-300 font-bold text-base sm:text-lg">
+        Дивись на інтерактивну панель. Щойно вчитель натисне «Розпочати гру», запитання з'явиться прямо тут!
+      </p>
+      <div class="inline-block px-4 py-2 rounded-full bg-slate-950 border border-slate-700 text-xs text-slate-400 font-extrabold">
+        Не закривай цю вкладку 📱
+      </div>
+    </section>
+
+    <section id="st-question-screen" class="hidden my-auto space-y-5 animate-pop">
+      <div class="bg-slate-900/95 border-3 border-yellow-400 rounded-3xl p-5 sm:p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-3">
+          <span id="st-q-badge" class="px-3 py-1 rounded-xl bg-yellow-400 text-slate-950 font-display font-black text-xs sm:text-sm">
+            ПИТАННЯ 1 / 30
+          </span>
+          <span id="st-q-topic" class="text-xs font-extrabold text-cyan-300">
+            Трикутники
+          </span>
+        </div>
+        <div id="st-q-text" class="font-extrabold text-xl sm:text-2xl text-white leading-snug">
+          Текст твердження...
+        </div>
+      </div>
+
+      <div id="st-choice-buttons" class="grid grid-cols-1 gap-4">
+        <button onclick="submitStudentAnswer(true)" class="btn-3d py-6 px-6 rounded-3xl bg-gradient-to-r from-lime-400 to-emerald-400 text-slate-950 font-display font-black text-2xl sm:text-3xl border-4 border-white shadow-[0_8px_0_#15803d] cursor-pointer flex items-center justify-center gap-3">
+          <span>👍</span>
+          <span>ПРАВДА</span>
+        </button>
+
+        <button onclick="submitStudentAnswer(false)" class="btn-3d py-6 px-6 rounded-3xl bg-gradient-to-r from-rose-500 to-red-500 text-white font-display font-black text-2xl sm:text-3xl border-4 border-rose-200 shadow-[0_8px_0_#9f1239] cursor-pointer flex items-center justify-center gap-3">
+          <span>👎</span>
+          <span>БРЕХНЯ</span>
+        </button>
+      </div>
+
+      <div id="st-answered-wait" class="hidden bg-slate-900/95 border-2 border-cyan-400 rounded-3xl p-6 text-center space-y-2 animate-pop">
+        <div class="text-4xl">⏳</div>
+        <div class="font-display font-black text-xl text-white">Відповідь прийнято!</div>
+        <div id="st-your-choice-text" class="text-cyan-300 font-bold text-base">Твій вибір: ПРАВДА (за 2.4 сек)</div>
+        <p class="text-slate-400 text-xs font-semibold pt-1">Чекаємо, поки вчитель відкриє правильну відповідь на панелі...</p>
+      </div>
+
+      <div id="st-round-feedback" class="hidden rounded-3xl p-6 text-center space-y-3 border-4 animate-pop">
+        <div id="st-fb-icon" class="text-5xl">🎉</div>
+        <div id="st-fb-title" class="font-display font-black text-2xl text-white">ПРАВИЛЬНО!</div>
+        <div id="st-fb-desc" class="text-sm sm:text-base font-bold text-slate-200">Пояснення...</div>
+      </div>
+    </section>
+
+    <section id="st-final-screen" class="hidden my-auto bg-slate-900/95 border-4 border-yellow-400 rounded-3xl p-7 text-center space-y-5 shadow-2xl animate-pop">
+      <div id="st-final-medal" class="text-6xl">🏆</div>
+      <div>
+        <div class="text-xs uppercase tracking-widest text-yellow-400 font-black">Гру завершено!</div>
+        <h2 id="st-final-rank" class="font-display font-black text-3xl sm:text-4xl text-white mt-1">Твоє місце: #1</h2>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 bg-slate-950 p-4 rounded-2xl border border-slate-700">
+        <div>
+          <div class="text-xs text-slate-400 font-bold">Правильно</div>
+          <div id="st-final-score" class="font-display font-black text-2xl text-lime-400">0 / 30</div>
+        </div>
+        <div>
+          <div class="text-xs text-slate-400 font-bold">Загальний час</div>
+          <div id="st-final-time" class="font-display font-black text-2xl text-yellow-400">0.0 с</div>
+        </div>
+      </div>
+
+      <p class="text-slate-300 text-sm font-semibold">
+        Повну турнірну таблицю всього класу дивись на інтерактивній панелі!
+      </p>
+    </section>
+
+    <footer class="text-center text-[11px] text-slate-500 font-bold py-2">
+      Геометрія • 5 клас
+    </footer>
+  </div>
+
+  <!-- МОДАЛЬНЕ ВІКНО НАЛАШТУВАНЬ URL -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border-4 border-yellow-400 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+      <h3 class="font-display font-black text-2xl text-white">⚙️ Налаштування QR-посилання</h3>
+      <p class="text-slate-300 text-sm font-semibold">
+        Якщо ви відкрили гру локально з комп'ютера, вставте сюди посилання на цю сторінку на GitHub Pages, щоб QR-код вів учнів правильно:
+      </p>
+      <input id="custom-base-url-input" type="url" placeholder="https://username.github.io/game.html" class="w-full px-4 py-3 rounded-2xl bg-slate-950 border-2 border-slate-600 text-white font-bold text-sm outline-none focus:border-yellow-400" />
+      <div class="flex justify-end gap-3 pt-2">
+        <button onclick="closeSettingsModal()" class="px-5 py-2.5 rounded-xl bg-slate-700 text-white font-bold cursor-pointer">Скасувати</button>
+        <button onclick="saveCustomBaseUrl()" class="px-5 py-2.5 rounded-xl bg-yellow-400 text-slate-950 font-display font-black cursor-pointer">Оновити QR-код</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ALL_QUESTIONS = [
+      { id: 1, topic: "Трикутники та їх види", text: "Трикутник — це геометрична фігура, яка складається з трьох точок, що не лежать на одній прямій, і трьох відрізків, які їх сполучають.", answer: true, explanation: "Правда! Це точне означення трикутника." },
+      { id: 2, topic: "Трикутники та їх види", text: "У будь-якого трикутника може бути два тупих кути.", answer: false, explanation: "Брехня! Сума кутів трикутника 180°, тому тупим (більшим за 90°) може бути лише один кут." },
+      { id: 3, topic: "Трикутники та їх види", text: "Якщо всі сторони трикутника рівні, він називається рівностороннім.", answer: true, explanation: "Правда! У рівностороннього трикутника всі три сторони мають однакову довжину." },
+      { id: 4, topic: "Трикутники та їх види", text: "Прямокутний трикутник має один прямий кут, тобто кут 90°.", answer: true, explanation: "Правда! Саме через прямий кут (90°) він має таку назву." },
+      { id: 5, topic: "Трикутники та їх види", text: "Рівнобедрений трикутник — це трикутник, у якого всі сторони різні.", answer: false, explanation: "Брехня! У рівнобедреного трикутника дві сторони (бічні) рівні між собою." },
+      { id: 6, topic: "Трикутники та їх види", text: "Периметр рівностороннього трикутника зі стороною 7 см дорівнює 21 см.", answer: true, explanation: "Правда! P = 7 · 3 = 21 см." },
+      { id: 7, topic: "Трикутники та їх види", text: "Сума кутів будь-якого трикутника дорівнює 180°.", answer: true, explanation: "Правда! Це основна властивість кутів трикутника." },
+      { id: 8, topic: "Трикутники та їх види", text: "Тупокутний трикутник має кут, менший за 90°, і два кути, більші за 90°.", answer: false, explanation: "Брехня! Навпаки: один кут більший за 90° (тупий), а два інші — гострі." },
+      { id: 9, topic: "Трикутники та їх види", text: "У рівносторонньому трикутнику всі кути рівні між собою і становлять по 60°.", answer: true, explanation: "Правда! 180° : 3 = 60°." },
+      { id: 10, topic: "Трикутники та їх види", text: "Трикутник зі сторонами 4 см, 6 см і 4 см є рівнобедреним.", answer: true, explanation: "Правда! Дві сторони по 4 см рівні між собою." },
+      { id: 11, topic: "Трикутники та їх види", text: "Гострокутний трикутник — це трикутник, у якого лише один кут гострий.", answer: false, explanation: "Брехня! У гострокутного трикутника всі три кути гострі (менші за 90°)." },
+      { id: 12, topic: "Трикутники та їх види", text: "Периметр трикутника зі сторонами 5 см, 7 см і 8 см становить 20 см.", answer: true, explanation: "Правда! 5 + 7 + 8 = 20 см." },
+      { id: 13, topic: "Трикутники та їх види", text: "Рівносторонній трикутник водночас є і рівнобедреним.", answer: true, explanation: "Правда! Якщо рівні всі три сторони, то дві з них тим паче рівні." },
+      { id: 14, topic: "Трикутники та їх види", text: "Якщо периметр рівностороннього трикутника дорівнює 30 см, то його сторона дорівнює 15 см.", answer: false, explanation: "Брехня! Сторона дорівнює 30 : 3 = 10 см." },
+      { id: 15, topic: "Трикутники та їх види", text: "У прямокутному трикутнику два інші кути завжди гострі.", answer: true, explanation: "Правда! Їхня сума становить 90°, тому кожен із них менший за 90°." },
+      { id: 16, topic: "Прямокутник і квадрат", text: "Прямокутник — це чотирикутник, у якого всі кути прямі.", answer: true, explanation: "Правда! Усі 4 кути прямокутника дорівнюють по 90°." },
+      { id: 17, topic: "Прямокутник і квадрат", text: "Протилежні сторони прямокутника мають різну довжину.", answer: false, explanation: "Брехня! Протилежні сторони прямокутника завжди рівні." },
+      { id: 18, topic: "Прямокутник і квадрат", text: "Квадрат — це прямокутник, у якого всі сторони рівні.", answer: true, explanation: "Правда! Квадрат має всі прямі кути та рівні сторони." },
+      { id: 19, topic: "Прямокутник і квадрат", text: "Щоб знайти площу прямокутника, потрібно додати його довжину і ширину.", answer: false, explanation: "Брехня! Потрібно довжину помножити на ширину: S = a · b." },
+      { id: 20, topic: "Прямокутник і квадрат", text: "Площа квадрата зі стороною 5 см дорівнює 25 см².", answer: true, explanation: "Правда! S = 5 · 5 = 25 см²." },
+      { id: 21, topic: "Прямокутник і квадрат", text: "Периметр квадрата зі стороною 6 см дорівнює 36 см.", answer: false, explanation: "Брехня! Периметр P = 6 · 4 = 24 см, а 36 см² — це площа." },
+      { id: 22, topic: "Прямокутник і квадрат", text: "Периметр прямокутника зі сторонами 4 см і 6 см дорівнює 20 см.", answer: true, explanation: "Правда! P = 2 · (4 + 6) = 20 см." },
+      { id: 23, topic: "Прямокутник і квадрат", text: "Площу квадрата обчислюють за формулою S = a².", answer: true, explanation: "Правда! a² = a · a." },
+      { id: 24, topic: "Прямокутник і квадрат", text: "Якщо периметр квадрата становить 32 см, то його сторона дорівнює 8 см.", answer: true, explanation: "Правда! a = 32 : 4 = 8 см." },
+      { id: 25, topic: "Прямокутник і квадрат", text: "Площа прямокутника зі сторонами 3 м і 8 м дорівнює 24 м.", answer: false, explanation: "Брехня! Площа вимірюється у квадратних одиницях — 24 м²." },
+      { id: 26, topic: "Прямокутник і квадрат", text: "Рівні фігури завжди мають рівні площі та рівні периметри.", answer: true, explanation: "Правда! При накладанні рівні фігури повністю збігаються." },
+      { id: 27, topic: "Прямокутник і квадрат", text: "Якщо площа прямокутника дорівнює 18 см², а одна зі сторін — 3 см, то інша сторона дорівнює 6 см.", answer: true, explanation: "Правда! 18 : 3 = 6 см." },
+      { id: 28, topic: "Прямокутник і квадрат", text: "Прямокутник зі сторонами 2 см і 8 см має таку саму площу, як і квадрат зі стороною 4 см.", answer: true, explanation: "Правда! 2 · 8 = 16 см² і 4 · 4 = 16 см²." },
+      { id: 29, topic: "Прямокутник і квадрат", text: "У 1 дм² міститься 10 см².", answer: false, explanation: "Брехня! 1 дм = 10 см, тому 1 дм² = 10 · 10 = 100 см²." },
+      { id: 30, topic: "Прямокутник і квадрат", text: "Якщо сторону квадрата збільшити у 2 рази, то його периметр також збільшиться у 2 рази.", answer: true, explanation: "Правда! Було 4a, стало 4 · (2a) = 8a." }
+    ];
+
+    let audioCtx = null;
+    let sfxEnabled = true;
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) audioCtx = new AudioContextClass();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playTone(freq, duration, type = 'sine', volume = 0.16, delay = 0) {
+      if (!sfxEnabled) return;
+      ensureAudioContext();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(volume, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.03);
+    }
+
+    const SFX = {
+      join: () => { playTone(523.25, 0.12, 'triangle', 0.18, 0); playTone(783.99, 0.22, 'triangle', 0.2, 0.1); },
+      tick: () => playTone(660, 0.06, 'sine', 0.1),
+      nextQ: () => { playTone(440, 0.12, 'triangle', 0.18, 0); playTone(587.33, 0.22, 'triangle', 0.2, 0.1); },
+      reveal: () => { playTone(523.25, 0.14, 'triangle', 0.2, 0); playTone(659.25, 0.14, 'triangle', 0.2, 0.12); playTone(783.99, 0.35, 'triangle', 0.24, 0.24); },
+      finale: () => {
+        [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => playTone(f, i === 3 ? 0.6 : 0.15, 'triangle', 0.24, i * 0.13));
+      }
+    };
+
+    function toggleSfx() {
+      sfxEnabled = !sfxEnabled;
+      document.getElementById('sfx-label').textContent = sfxEnabled ? "Звук: УВІМК" : "Звук: ВИМК";
+      document.getElementById('sfx-icon').textContent = sfxEnabled ? "🔊" : "🔇";
+      if (sfxEnabled) SFX.tick();
+    }
+
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const cCtx = confettiCanvas.getContext('2d');
+    let particles = [];
+    let confettiAnimId = null;
+
+    function resizeCanvas() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function launchConfetti(count = 100) {
+      const colors = ['#ffd60a', '#00f5d4', '#7ae582', '#ff4d6d', '#ffffff'];
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: window.innerWidth / 2 + (Math.random() - 0.5) * 320,
+          y: window.innerHeight / 2 - 40,
+          vx: (Math.random() - 0.5) * 18,
+          vy: (Math.random() - 0.8) * 18 - 4,
+          size: Math.random() * 10 + 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 14,
+          life: 1.0
+        });
+      }
+      if (!confettiAnimId) animateConfetti();
+    }
+
+    function animateConfetti() {
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.42;
+        p.vx *= 0.985;
+        p.rotation += p.vRot;
+        p.life -= 0.012;
+        cCtx.save();
+        cCtx.globalAlpha = Math.max(0, p.life);
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate((p.rotation * Math.PI) / 180);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        cCtx.restore();
+      });
+      particles = particles.filter(p => p.life > 0 && p.y < confettiCanvas.height + 50);
+      confettiAnimId = particles.length > 0 ? requestAnimationFrame(animateConfetti) : null;
+    }
+
+    function createGeoBackground() {
+      const container = document.getElementById('geo-bg');
+      const shapes = [
+        `<svg width="90" height="90" viewBox="0 0 100 100"><polygon points="50,10 90,85 10,85" fill="none" stroke="#ffd60a" stroke-width="5"/></svg>`,
+        `<svg width="80" height="80" viewBox="0 0 100 100"><rect x="15" y="15" width="70" height="70" fill="none" stroke="#00f5d4" stroke-width="5"/></svg>`,
+        `<svg width="110" height="70" viewBox="0 0 120 80"><rect x="10" y="10" width="100" height="60" fill="none" stroke="#7ae582" stroke-width="5"/></svg>`
+      ];
+      for (let i = 0; i < 14; i++) {
+        const div = document.createElement('div');
+        div.className = 'geo-shape';
+        div.innerHTML = shapes[i % shapes.length];
+        div.style.left = `${(i * 21 + 4) % 94}%`;
+        div.style.top = `${(i * 27 + 6) % 90}%`;
+        div.style.animationDelay = `${(i * 1.4) % 8}s`;
+        container.appendChild(div);
+      }
+    }
+
+    const ROOM_PREFIX = "geom5-tf-";
+    const urlParams = new URLSearchParams(window.location.search);
+    const joinRoomParam = urlParams.get('room');
+    const isStudentMode = Boolean(joinRoomParam);
+
+    let hostPeer = null;
+    let roomCode = "";
+    let customBaseUrl = localStorage.getItem('geom5_custom_base_url') || "";
+    let gameQuestions = [...ALL_QUESTIONS];
+    let currentQIndex = -1;
+    let roundRevealed = false;
+    let roundStartTime = 0;
+    let roundTimerInterval = null;
+
+    const players = new Map();
+
+    let studentPeer = null;
+    let hostConn = null;
+    let studentName = "";
+    let stQuestionStartTime = 0;
+    let stHasAnsweredCurrent = false;
+
+    function generateRoomCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "";
+      for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function getJoinUrl() {
+      let base = customBaseUrl.trim();
+      if (!base) {
+        base = window.location.href.split('?')[0];
+      }
+      return `${base}?room=${roomCode}`;
+    }
+
+    function renderQRCode() {
+      const qrContainer = document.getElementById('qrcode');
+      qrContainer.innerHTML = "";
+      const joinUrl = getJoinUrl();
+
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(qrContainer, {
+          text: joinUrl,
+          width: 210,
+          height: 210,
+          colorDark: "#070a12",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } else {
+        const img = document.createElement('img');
+        img.src = `https://api.qrserver.com/v1/create-qr-code/?size=210x210&data=${encodeURIComponent(joinUrl)}`;
+        img.alt = "QR-код для входу в гру";
+        img.width = 210;
+        img.height = 210;
+        qrContainer.appendChild(img);
+      }
+
+      const warn = document.getElementById('local-file-warning');
+      if (window.location.protocol === 'file:' && !customBaseUrl.trim()) {
+        warn.classList.remove('hidden');
+      } else {
+        warn.classList.add('hidden');
+      }
+    }
+
+    function copyJoinLink() {
+      const url = getJoinUrl();
+      const btn = document.getElementById('btn-copy-link');
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(url).then(() => {
+          btn.textContent = "✅ Скопійовано!";
+          setTimeout(() => { btn.textContent = "📋 Посилання"; }, 2200);
+        });
+      } else {
+        const tempInput = document.createElement('input');
+        tempInput.value = url;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        btn.textContent = "✅ Скопійовано!";
+        setTimeout(() => { btn.textContent = "📋 Посилання"; }, 2200);
+      }
+    }
+
+    function openTestStudentTab() {
+      window.open(getJoinUrl(), '_blank');
+    }
+
+    function openSettingsModal() {
+      document.getElementById('custom-base-url-input').value = customBaseUrl;
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.add('hidden');
+    }
+
+    function saveCustomBaseUrl() {
+      customBaseUrl = document.getElementById('custom-base-url-input').value.trim();
+      localStorage.setItem('geom5_custom_base_url', customBaseUrl);
+      renderQRCode();
+      closeSettingsModal();
+    }
+
+    function initHost() {
+      document.getElementById('host-app').classList.remove('hidden');
+      roomCode = generateRoomCode();
+      document.getElementById('room-code-display').textContent = roomCode;
+      renderQRCode();
+
+      if (typeof Peer === 'undefined') {
+        const badge = document.getElementById('peer-status-badge');
+        badge.textContent = "🔴 Немає інтернету (PeerJS не завантажився)";
+        badge.className = "text-xs font-extrabold text-rose-400";
+        return;
+      }
+
+      const peerId = ROOM_PREFIX + roomCode;
+      hostPeer = new Peer(peerId, { debug: 1 });
+
+      hostPeer.on('open', () => {
+        const badge = document.getElementById('peer-status-badge');
+        badge.textContent = "🟢 Кімната активна — можна сканувати!";
+        badge.className = "text-xs font-extrabold text-lime-400";
+      });
+
+      hostPeer.on('error', (err) => {
+        const badge = document.getElementById('peer-status-badge');
+        badge.textContent = "🔴 Помилка мережі: " + err.type;
+        badge.className = "text-xs font-extrabold text-rose-400";
+      });
+
+      hostPeer.on('connection', (conn) => {
+        conn.on('data', (data) => handleHostMessage(conn, data));
+        conn.on('close', () => {
+          renderLobbyPlayers();
+        });
+      });
+    }
+
+    function handleHostMessage(conn, data) {
+      if (!data || !data.type) return;
+
+      if (data.type === 'JOIN') {
+        const cleanName = String(data.name || "Учень").trim().slice(0, 32);
+        let existingEntry = null;
+        for (const [id, p] of players.entries()) {
+          if (p.name.toLowerCase() === cleanName.toLowerCase()) {
+            existingEntry = p;
+            players.delete(id);
+            break;
+          }
+        }
+
+        const playerObj = existingEntry
+          ? { ...existingEntry, peerId: conn.peer, conn }
+          : { peerId: conn.peer, name: cleanName, conn, answers: {} };
+
+        players.set(conn.peer, playerObj);
+        SFX.join();
+        renderLobbyPlayers();
+        updateAnsweredCounter();
+
+        if (currentQIndex === -1) {
+          conn.send({ type: 'JOINED_OK', name: cleanName });
+        } else if (currentQIndex >= gameQuestions.length) {
+          sendFinalRankingsToStudents();
+        } else {
+          const q = gameQuestions[currentQIndex];
+          conn.send({
+            type: 'QUESTION',
+            index: currentQIndex,
+            total: gameQuestions.length,
+            topic: q.topic,
+            text: q.text
+          });
+        }
+      }
+
+      if (data.type === 'ANSWER') {
+        if (currentQIndex < 0 || currentQIndex >= gameQuestions.length || roundRevealed) return;
+        const player = players.get(conn.peer);
+        if (!player) return;
+        if (player.answers[currentQIndex]) return;
+
+        const q = gameQuestions[currentQIndex];
+        const choice = Boolean(data.choice);
+        const elapsed = Math.max(200, Math.min(120000, Number(data.timeMs) || (performance.now() - roundStartTime)));
+        const isCorrect = choice === q.answer;
+
+        player.answers[currentQIndex] = {
+          choice,
+          timeMs: Math.round(elapsed),
+          correct: isCorrect
+        };
+
+        SFX.tick();
+        updateAnsweredCounter();
+
+        if (players.size > 0 && getAnsweredCountForCurrent() >= players.size) {
+          setTimeout(() => {
+            if (!roundRevealed) revealCurrentRound();
+          }, 450);
+        }
+      }
+    }
+
+    function renderLobbyPlayers() {
+      const count = players.size;
+      document.getElementById('host-players-count').textContent = count;
+      document.getElementById('lobby-count-inline').textContent = count;
+
+      const grid = document.getElementById('lobby-players-grid');
+      if (count === 0) {
+        grid.innerHTML = `<div class="col-span-full py-14 text-center text-slate-500 font-bold text-lg">Очікуємо на підключення учнів зі смартфонів... 📱</div>`;
+        return;
+      }
+
+      grid.innerHTML = "";
+      let idx = 1;
+      players.forEach((p) => {
+        const badge = document.createElement('div');
+        badge.className = "animate-pop bg-slate-950 border-2 border-yellow-400/70 rounded-2xl px-4 py-3 flex items-center gap-3 shadow-md";
+        badge.innerHTML = `
+          <span class="w-8 h-8 rounded-xl bg-yellow-400 text-slate-950 font-display font-black text-sm flex items-center justify-center shrink-0">${idx++}</span>
+          <span class="font-display font-extrabold text-white text-sm sm:text-base truncate">${escapeHtml(p.name)}</span>
+        `;
+        grid.appendChild(badge);
+      });
+    }
+
+    function updateTotalQuestionsCount() {
+      const mode = document.getElementById('question-limit-select').value;
+      if (mode === '30') gameQuestions = [...ALL_QUESTIONS];
+      else if (mode === '15') gameQuestions = ALL_QUESTIONS.slice(0, 15);
+      else if (mode === '15b') gameQuestions = ALL_QUESTIONS.slice(15, 30);
+      else if (mode === '10') {
+        gameQuestions = [...ALL_QUESTIONS].sort(() => Math.random() - 0.5).slice(0, 10);
+      }
+      document.getElementById('host-q-progress').textContent = `0 / ${gameQuestions.length}`;
+    }
+
+    function broadcastToPlayers(payload) {
+      players.forEach((p) => {
+        if (p.conn && p.conn.open) {
+          p.conn.send(payload);
+        }
+      });
+    }
+
+    function startGame() {
+      ensureAudioContext();
+      updateTotalQuestionsCount();
+      players.forEach(p => { p.answers = {}; });
+      currentQIndex = -1;
+
+      document.getElementById('host-lobby').classList.add('hidden');
+      document.getElementById('host-results-screen').classList.add('hidden');
+      document.getElementById('host-question-screen').classList.remove('hidden');
+
+      nextQuestion();
+    }
+
+    function nextQuestion() {
+      currentQIndex++;
+      if (currentQIndex >= gameQuestions.length) {
+        finishGame();
+        return;
+      }
+
+      roundRevealed = false;
+      const q = gameQuestions[currentQIndex];
+
+      document.getElementById('host-q-progress').textContent = `${currentQIndex + 1} / ${gameQuestions.length}`;
+      document.getElementById('hq-number-badge').textContent = `ПИТАННЯ ${currentQIndex + 1} / ${gameQuestions.length}`;
+      document.getElementById('hq-topic-badge').textContent = q.topic;
+      document.getElementById('hq-text').textContent = q.text;
+
+      document.getElementById('hq-reveal-box').classList.add('hidden');
+      document.getElementById('btn-reveal-round').classList.remove('hidden');
+      document.getElementById('btn-next-question').classList.add('hidden');
+
+      updateAnsweredCounter();
+      startRoundTimer();
+      SFX.nextQ();
+
+      broadcastToPlayers({
+        type: 'QUESTION',
+        index: currentQIndex,
+        total: gameQuestions.length,
+        topic: q.topic,
+        text: q.text
+      });
+    }
+
+    function startRoundTimer() {
+      stopRoundTimer();
+      roundStartTime = performance.now();
+      document.getElementById('hq-timer-display').textContent = "00:00";
+      roundTimerInterval = setInterval(() => {
+        const sec = Math.floor((performance.now() - roundStartTime) / 1000);
+        const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+        const ss = String(sec % 60).padStart(2, '0');
+        document.getElementById('hq-timer-display').textContent = `${mm}:${ss}`;
+      }, 250);
+    }
+
+    function stopRoundTimer() {
+      if (roundTimerInterval) {
+        clearInterval(roundTimerInterval);
+        roundTimerInterval = null;
+      }
+    }
+
+    function getAnsweredCountForCurrent() {
+      let count = 0;
+      players.forEach(p => {
+        if (p.answers[currentQIndex]) count++;
+      });
+      return count;
+    }
+
+    function updateAnsweredCounter() {
+      const answered = getAnsweredCountForCurrent();
+      document.getElementById('hq-answered-counter').textContent = `${answered} / ${players.size}`;
+    }
+
+    function revealCurrentRound() {
+      if (roundRevealed) return;
+      roundRevealed = true;
+      stopRoundTimer();
+      SFX.reveal();
+
+      const q = gameQuestions[currentQIndex];
+      const banner = document.getElementById('hq-verdict-banner');
+      if (q.answer) {
+        banner.textContent = "✅ ЦЕ ПРАВДА!";
+        banner.className = "inline-block px-8 py-4 rounded-3xl font-display font-black text-2xl sm:text-4xl border-4 bg-lime-400 text-slate-950 border-white";
+      } else {
+        banner.textContent = "❌ ЦЕ БРЕХНЯ!";
+        banner.className = "inline-block px-8 py-4 rounded-3xl font-display font-black text-2xl sm:text-4xl border-4 bg-rose-500 text-white border-rose-200";
+      }
+
+      document.getElementById('hq-explanation').textContent = q.explanation;
+
+      let trueCount = 0;
+      let falseCount = 0;
+      players.forEach(p => {
+        const ans = p.answers[currentQIndex];
+        if (ans) {
+          if (ans.choice) trueCount++;
+          else falseCount++;
+        }
+      });
+
+      document.getElementById('hq-stat-true').textContent = `${trueCount} уч.`;
+      document.getElementById('hq-stat-false').textContent = `${falseCount} уч.`;
+
+      document.getElementById('hq-reveal-box').classList.remove('hidden');
+      document.getElementById('btn-reveal-round').classList.add('hidden');
+
+      const nextBtn = document.getElementById('btn-next-question');
+      nextBtn.textContent = currentQIndex + 1 >= gameQuestions.length ? "ФІНАЛЬНИЙ РЕЙТИНГ 🏆" : "НАСТУПНЕ ПИТАННЯ ➡️";
+      nextBtn.classList.remove('hidden');
+
+      players.forEach(p => {
+        if (p.conn && p.conn.open) {
+          const ans = p.answers[currentQIndex];
+          const totalCorrect = Object.values(p.answers).filter(a => a.correct).length;
+          p.conn.send({
+            type: 'ROUND_RESULT',
+            correctAnswer: q.answer,
+            explanation: q.explanation,
+            yourCorrect: ans ? ans.correct : false,
+            answered: Boolean(ans),
+            totalCorrect
+          });
+        }
+      });
+    }
+
+    function computeSortedLeaderboard() {
+      const list = [];
+      players.forEach(p => {
+        const ansArr = Object.values(p.answers);
+        const correctCount = ansArr.filter(a => a.correct).length;
+        const totalQuestions = gameQuestions.length;
+        const missed = Math.max(0, totalQuestions - ansArr.length);
+        const answeredTimeMs = ansArr.reduce((s, a) => s + a.timeMs, 0);
+        const effectiveTimeMs = answeredTimeMs + missed * 30000;
+        const avgTimeSec = ansArr.length > 0 ? (answeredTimeMs / ansArr.length / 1000).toFixed(1) : "—";
+
+        list.push({
+          peerId: p.peerId,
+          name: p.name,
+          correctCount,
+          answeredCount: ansArr.length,
+          effectiveTimeMs,
+          answeredTimeMs,
+          avgTimeSec
+        });
+      });
+
+      list.sort((a, b) => {
+        if (b.correctCount !== a.correctCount) return b.correctCount - a.correctCount;
+        return a.effectiveTimeMs - b.effectiveTimeMs;
+      });
+
+      return list;
+    }
+
+    function finishGame() {
+      stopRoundTimer();
+      document.getElementById('host-question-screen').classList.add('hidden');
+      document.getElementById('host-results-screen').classList.remove('hidden');
+
+      SFX.finale();
+      launchConfetti(160);
+
+      const leaderboard = computeSortedLeaderboard();
+      const tbody = document.getElementById('host-leaderboard-tbody');
+      tbody.innerHTML = "";
+
+      if (leaderboard.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-10 text-center text-slate-400">Жоден учень не підключився до гри.</td></tr>`;
+      } else {
+        leaderboard.forEach((st, i) => {
+          const rank = i + 1;
+          let medal = `<span class="text-slate-400 font-display font-black">#${rank}</span>`;
+          let rowClass = "hover:bg-slate-800/50";
+          if (rank === 1) { medal = `<span class="text-3xl">🥇</span>`; rowClass = "bg-yellow-400/15"; }
+          else if (rank === 2) { medal = `<span class="text-3xl">🥈</span>`; rowClass = "bg-slate-300/10"; }
+          else if (rank === 3) { medal = `<span class="text-3xl">🥉</span>`; rowClass = "bg-amber-600/10"; }
+
+          const tr = document.createElement('tr');
+          tr.className = rowClass;
+          tr.innerHTML = `
+            <td class="py-4 px-4 sm:px-6 text-center">${medal}</td>
+            <td class="py-4 px-4 sm:px-6 font-display font-black text-white">${escapeHtml(st.name)}</td>
+            <td class="py-4 px-4 sm:px-6 text-center">
+              <span class="px-4 py-1.5 rounded-2xl font-display font-black text-xl ${
+                st.correctCount === gameQuestions.length ? 'bg-lime-400 text-slate-950' : 'bg-cyan-400/20 text-cyan-300 border border-cyan-400'
+              }">
+                ${st.correctCount} / ${gameQuestions.length}
+              </span>
+            </td>
+            <td class="py-4 px-4 sm:px-6 text-center font-display font-black text-yellow-400 tabular-nums">
+              ${(st.answeredTimeMs / 1000).toFixed(1)} сек
+            </td>
+            <td class="py-4 px-4 sm:px-6 text-center text-slate-300 hidden sm:table-cell tabular-nums">
+              ${st.avgTimeSec} сек
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      sendFinalRankingsToStudents(leaderboard);
+    }
+
+    function sendFinalRankingsToStudents(leaderboard = computeSortedLeaderboard()) {
+      leaderboard.forEach((st, idx) => {
+        const player = players.get(st.peerId);
+        if (player && player.conn && player.conn.open) {
+          player.conn.send({
+            type: 'GAME_OVER',
+            rank: idx + 1,
+            totalPlayers: leaderboard.length,
+            correctCount: st.correctCount,
+            totalQuestions: gameQuestions.length,
+            totalTimeSec: (st.answeredTimeMs / 1000).toFixed(1)
+          });
+        }
+      });
+    }
+
+    function restartSameRoom() {
+      players.forEach(p => { p.answers = {}; });
+      currentQIndex = -1;
+      document.getElementById('host-results-screen').classList.add('hidden');
+      document.getElementById('host-lobby').classList.remove('hidden');
+      document.getElementById('host-q-progress').textContent = `0 / ${gameQuestions.length}`;
+      broadcastToPlayers({ type: 'RESET_TO_LOBBY' });
+    }
+
+    function initStudent() {
+      document.getElementById('student-app').classList.remove('hidden');
+      if (!joinRoomParam) {
+        document.getElementById('st-room-manual-box').classList.remove('hidden');
+      } else {
+        document.getElementById('st-room-input').value = joinRoomParam.toUpperCase();
+      }
+
+      document.getElementById('st-name-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') studentConnect();
+      });
+    }
+
+    function studentConnect() {
+      const nameVal = document.getElementById('st-name-input').value.trim();
+      const codeVal = (joinRoomParam || document.getElementById('st-room-input').value).trim().toUpperCase();
+      const statusEl = document.getElementById('st-connect-status');
+
+      if (nameVal.length < 2) {
+        statusEl.textContent = "⚠️ Впиши своє ім'я та прізвище!";
+        statusEl.className = "text-xs font-extrabold text-rose-400";
+        return;
+      }
+      if (codeVal.length < 4) {
+        statusEl.textContent = "⚠️ Введи 4-значний код кімнати з дошки!";
+        statusEl.className = "text-xs font-extrabold text-rose-400";
+        return;
+      }
+
+      studentName = nameVal;
+      const btn = document.getElementById('btn-st-join');
+      btn.disabled = true;
+      statusEl.textContent = "⏳ Підключення до панелі вчителя...";
+      statusEl.className = "text-xs font-extrabold text-yellow-400";
+
+      studentPeer = new Peer({ debug: 1 });
+      studentPeer.on('open', () => {
+        hostConn = studentPeer.connect(ROOM_PREFIX + codeVal, { reliable: true });
+
+        hostConn.on('open', () => {
+          hostConn.send({ type: 'JOIN', name: studentName });
+        });
+
+        hostConn.on('data', (data) => handleStudentMessage(data));
+
+        hostConn.on('error', () => {
+          btn.disabled = false;
+          statusEl.textContent = "❌ Не вдалося з'єднатися. Перевір код кімнати.";
+          statusEl.className = "text-xs font-extrabold text-rose-400";
+        });
+      });
+
+      studentPeer.on('error', () => {
+        btn.disabled = false;
+        statusEl.textContent = "❌ Кімнату не знайдено. Перевір код з інтерактивної дошки.";
+        statusEl.className = "text-xs font-extrabold text-rose-400";
+      });
+    }
+
+    function showStudentScreen(screenId) {
+      ['st-join-screen', 'st-lobby-screen', 'st-question-screen', 'st-final-screen'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(screenId).classList.remove('hidden');
+    }
+
+    function handleStudentMessage(data) {
+      if (!data || !data.type) return;
+
+      if (data.type === 'JOINED_OK' || data.type === 'RESET_TO_LOBBY') {
+        document.getElementById('st-header-name').textContent = studentName;
+        document.getElementById('st-header-score').classList.remove('hidden');
+        document.getElementById('st-header-score').textContent = "Бали: 0";
+        showStudentScreen('st-lobby-screen');
+      }
+
+      if (data.type === 'QUESTION') {
+        document.getElementById('st-header-name').textContent = studentName;
+        document.getElementById('st-header-score').classList.remove('hidden');
+
+        stHasAnsweredCurrent = false;
+        stQuestionStartTime = performance.now();
+
+        document.getElementById('st-q-badge').textContent = `ПИТАННЯ ${data.index + 1} / ${data.total}`;
+        document.getElementById('st-q-topic').textContent = data.topic;
+        document.getElementById('st-q-text').textContent = data.text;
+
+        document.getElementById('st-choice-buttons').classList.remove('hidden');
+        document.getElementById('st-answered-wait').classList.add('hidden');
+        document.getElementById('st-round-feedback').classList.add('hidden');
+
+        showStudentScreen('st-question-screen');
+        if (navigator.vibrate) navigator.vibrate(60);
+      }
+
+      if (data.type === 'ROUND_RESULT') {
+        document.getElementById('st-header-score').textContent = `Бали: ${data.totalCorrect}`;
+        document.getElementById('st-choice-buttons').classList.add('hidden');
+        document.getElementById('st-answered-wait').classList.add('hidden');
+
+        const fb = document.getElementById('st-round-feedback');
+        const icon = document.getElementById('st-fb-icon');
+        const title = document.getElementById('st-fb-title');
+        const desc = document.getElementById('st-fb-desc');
+
+        if (!data.answered) {
+          fb.className = "rounded-3xl p-6 text-center space-y-3 border-4 bg-slate-900 border-amber-400 animate-pop";
+          icon.textContent = "⏰";
+          title.textContent = "ЧАС ВИЙШОВ";
+        } else if (data.yourCorrect) {
+          fb.className = "rounded-3xl p-6 text-center space-y-3 border-4 bg-emerald-950 border-lime-400 animate-pop";
+          icon.textContent = "🎉";
+          title.textContent = "ПРАВИЛЬНО! +1 БАЛ";
+          if (navigator.vibrate) navigator.vibrate([80, 50, 120]);
+        } else {
+          fb.className = "rounded-3xl p-6 text-center space-y-3 border-4 bg-rose-950 border-rose-500 animate-pop";
+          icon.textContent = "😅";
+          title.textContent = "НЕПРАВИЛЬНО";
+          if (navigator.vibrate) navigator.vibrate(200);
+        }
+
+        desc.textContent = data.explanation;
+        fb.classList.remove('hidden');
+      }
+
+      if (data.type === 'GAME_OVER') {
+        const medalEl = document.getElementById('st-final-medal');
+        if (data.rank === 1) medalEl.textContent = "🥇";
+        else if (data.rank === 2) medalEl.textContent = "🥈";
+        else if (data.rank === 3) medalEl.textContent = "🥉";
+        else medalEl.textContent = "🏅";
+
+        document.getElementById('st-final-rank').textContent = `Твоє місце: #${data.rank} з ${data.totalPlayers}`;
+        document.getElementById('st-final-score').textContent = `${data.correctCount} / ${data.totalQuestions}`;
+        document.getElementById('st-final-time').textContent = `${data.totalTimeSec} с`;
+
+        showStudentScreen('st-final-screen');
+        launchConfetti(90);
+      }
+    }
+
+    function submitStudentAnswer(choiceBool) {
+      if (stHasAnsweredCurrent || !hostConn || !hostConn.open) return;
+      stHasAnsweredCurrent = true;
+      const elapsedMs = Math.round(performance.now() - stQuestionStartTime);
+
+      hostConn.send({
+        type: 'ANSWER',
+        choice: choiceBool,
+        timeMs: elapsedMs
+      });
+
+      document.getElementById('st-choice-buttons').classList.add('hidden');
+      document.getElementById('st-your-choice-text').textContent =
+        `Твій вибір: ${choiceBool ? 'ПРАВДА 👍' : 'БРЕХНЯ 👎'} (за ${(elapsedMs / 1000).toFixed(1)} сек)`;
+      document.getElementById('st-answered-wait').classList.remove('hidden');
+      if (navigator.vibrate) navigator.vibrate(40);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    async function toggleFullscreen() {
+      SFX.tick();
+      const docEl = document.documentElement;
+      const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement || document.body.classList.contains('pseudo-fullscreen'));
+      if (!isFs) {
+        try {
+          if (docEl.requestFullscreen) await docEl.requestFullscreen();
+          else throw new Error();
+        } catch {
+          document.body.classList.add('pseudo-fullscreen');
+        }
+        document.getElementById('fs-label').textContent = "Вийти з повного екрана";
+      } else {
+        if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
+        document.body.classList.remove('pseudo-fullscreen');
+        document.getElementById('fs-label').textContent = "На весь екран";
+      }
+    }
+
+    window.onload = function () {
+      createGeoBackground();
+      if (isStudentMode) {
+        initStudent();
+      } else {
+        initHost();
+      }
+    };
+  </script>
+</body>
+</html>
